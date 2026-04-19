@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        
+        /* 导航样式 */
+        .nav { display: flex; gap: 12px; margin-bottom: 24px; background: rgba(255,255,255,0.95); padding: 10px; border-radius: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.1); backdrop-filter: blur(10px); }
+        .nav button { flex: 1; padding: 14px; border: none; border-radius: 14px; cursor: pointer; font-size: 15px; font-weight: 600; transition: all 0.3s; }
+        
+        /* 各页面标签常驻颜色（未选中状态） */
+        .nav button.life-btn { background: linear-gradient(135deg, #e9d5ff 0%, #ddd6fe 100%); color: #6b21a8; }
+        .nav button.work-btn { background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); color: #1e40af; }
+        .nav button.health-btn { background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); color: #047857; }
+        .nav button.daily-btn { background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%); color: #be185d; }
+        
+        .nav button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+        
+        /* 各页面选中状态（更突出） */
+        .nav button.life-btn.active { background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%); color: white; box-shadow: 0 6px 20px rgba(139,92,246,0.5); transform: translateY(-3px) scale(1.02); border: 2px solid #000; }
+        .nav button.work-btn.active { background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%); color: white; box-shadow: 0 6px 20px rgba(59,130,246,0.5); transform: translateY(-3px) scale(1.02); border: 2px solid #000; }
+        .nav button.health-btn.active { background: linear-gradient(135deg, #34d399 0%, #10b981 100%); color: white; box-shadow: 0 6px 20px rgba(16,185,129,0.5); transform: translateY(-3px) scale(1.02); border: 2px solid #000; }
+        .nav button.daily-btn.active { background: linear-gradient(135deg, #f472b6 0%, #ec4899 100%); color: white; box-shadow: 0 6px 20px rgba(236,72,153,0.5); transform: translateY(-3px) scale(1.02); border: 2px solid #000; }
+        
+        .card { background: rgba(255,255,255,0.95); border-radius: 20px; padding: 24px; margin-bottom: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.1); backdrop-filter: blur(10px); }
+        .input-row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+        .input-row input[type="text"] { flex: 1; min-width: 200px; padding: 14px 18px; border: 2px solid #e8e8e8; border-radius: 14px; font-size: 15px; transition: all 0.3s; }
+        .input-row input[type="text"]:focus { outline: none; border-color: #4facfe; box-shadow: 0 0 0 4px rgba(79,172,254,0.1); }
+        .input-row button { padding: 14px 28px; border: none; border-radius: 14px; cursor: pointer; font-size: 15px; font-weight: 600; transition: all 0.3s; }
+        
+        /* 各页面按钮主题色 */
+        .life-page .input-row button { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+        .life-page .input-row button:hover { box-shadow: 0 6px 20px rgba(79,172,254,0.4); transform: translateY(-2px); }
+        .work-page .input-row button { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white; }
+        .work-page .input-row button:hover { box-shadow: 0 6px 20px rgba(250,112,154,0.4); transform: translateY(-2px); }
+        .health-page .input-row button { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; }
+        .health-page .input-row button:hover { box-shadow: 0 6px 20px rgba(67,233,123,0.4); transform: translateY(-2px); }
+        .daily-page .input-row button { background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); color: #d63384; }
+        .daily-page .input-row button:hover { box-shadow: 0 6px 20px rgba(255,154,158,0.4); transform: translateY(-2px); }
+        
+        /* 表格样式 */
+        .task-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        .task-table th { padding: 16px 12px; text-align: left; font-weight: 600; font-size: 14px; color: #666; border-bottom: 2px solid #e8e8e8; }
+        .task-table td { padding: 16px 12px; vertical-align: middle; }
+        .task-table tr { transition: all 0.3s; }
+        
+        /* 任务模块容器 - 每个任务一个圆角色块 */
+        .task-module { 
+            background: linear-gradient(135deg, #a78bfa 0%, #c4b5fd 100%); 
+            color: #4c1d95; 
+            border-radius: 16px; 
+            margin-bottom: 16px; 
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            transition: all 0.3s;
+        }
+        .task-module:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2); 
+        }
+        
+        .work-page .task-module { background: linear-gradient(135deg, #7dd3fc 0%, #bae6fd 100%); color: #0c4a6e; }
+        .health-page .task-module { background: linear-gradient(135deg, #6ee7b7 0%, #a7f3d0 100%); color: #065f46; }
+        
+        /* 任务模块内部行 */
+        .task-module .task-row { 
+            display: flex; 
+            align-items: center; 
+            padding: 14px 16px; 
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .task-module .task-row:last-child { border-bottom: none; }
+        
+        .task-module .row-num { width: 50px; text-align: center; font-weight: 700; font-size: 15px; opacity: 0.9; }
+        .task-module .row-desc { flex: 1; min-width: 140px; font-weight: 600; font-size: 15px; padding-right: 16px; }
+        .task-module .row-subdesc { width: 280px; padding-right: 16px; }
+        .task-module .row-subdesc input { 
+            width: 100%; 
+            padding: 8px 12px; 
+            border: none; 
+            border-radius: 8px; 
+            background: rgba(255,255,255,0.3); 
+            color: #4c1d95; 
+            font-size: 14px;
+            outline: none;
+        }
+        .task-module .row-subdesc input::placeholder { color: rgba(76,29,149,0.4); }
+        .work-page .task-module .row-subdesc input { color: #0c4a6e; background: rgba(255,255,255,0.3); }
+        .work-page .task-module .row-subdesc input::placeholder { color: rgba(12,74,110,0.4); }
+        .health-page .task-module .row-subdesc input { color: #065f46; background: rgba(255,255,255,0.3); }
+        .health-page .task-module .row-subdesc input::placeholder { color: rgba(6,95,70,0.4); }
+        .task-module .row-date { width: 280px; }
+        .task-module .row-action { width: 60px; text-align: center; }
+        
+        .task-module .row-desc.all-done { text-decoration: line-through; opacity: 0.6; }
+        
+        /* 描述行特殊样式 */
+        .task-module .desc-row { 
+            background: rgba(255,255,255,0.08); 
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+        
+        /* 时间编辑样式 */
+        .time-edit-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .time-display { 
+            display: inline-flex; 
+            align-items: center; 
+            gap: 8px; 
+            padding: 8px 14px; 
+            background: rgba(255,255,255,0.3); 
+            border-radius: 10px; 
+            font-size: 14px; 
+            font-weight: 500; 
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #4c1d95;
+        }
+        .time-display:hover { background: rgba(255,255,255,0.4); }
+        .time-display .edit-icon { font-size: 12px; opacity: 0.6; }
+        .work-page .time-display { color: #0c4a6e; }
+        .health-page .time-display { color: #065f46; }
+        
+        .add-btn, .remove-btn { 
+            width: 28px; 
+            height: 28px; 
+            border-radius: 50%; 
+            border: none; 
+            cursor: pointer; 
+            font-size: 16px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            transition: all 0.2s;
+            background: rgba(255,255,255,0.35);
+            color: #4c1d95;
+        }
+        .add-btn:hover, .remove-btn:hover { 
+            background: rgba(255,255,255,0.5); 
+            transform: scale(1.1);
+        }
+        .work-page .add-btn, .work-page .remove-btn { color: #0c4a6e; }
+        .health-page .add-btn, .health-page .remove-btn { color: #065f46; }
+        
+        /* 完成状态删除线 */
+        .task-row.done .row-subdesc input,
+        .task-row.done .time-display {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+        .task-module.all-done .row-desc input {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+        
+        .delete-btn { 
+            color: #4c1d95; 
+            cursor: pointer; 
+            font-size: 13px; 
+            padding: 8px 14px; 
+            border-radius: 8px; 
+            transition: all 0.2s; 
+            font-weight: 500; 
+            background: rgba(255,255,255,0.25);
+        }
+        .delete-btn:hover { background: rgba(255,255,255,0.4); }
+        .work-page .delete-btn { color: #0c4a6e; }
+        .health-page .delete-btn { color: #065f46; }
+        
+        .task-module input[type="checkbox"] { 
+            width: 22px; 
+            height: 22px; 
+            cursor: pointer; 
+            accent-color: #4c1d95;
+        }
+        .work-page .task-module input[type="checkbox"] { accent-color: #0c4a6e; }
+        .health-page .task-module input[type="checkbox"] { accent-color: #065f46; }
+        
+        /* 空任务样式 */
+        .task-module-empty { 
+            background: linear-gradient(135deg, #a78bfa 0%, #c4b5fd 100%); 
+            color: #4c1d95; 
+            border-radius: 16px; 
+            margin-bottom: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+        .work-page .task-module-empty { background: linear-gradient(135deg, #7dd3fc 0%, #bae6fd 100%); color: #0c4a6e; }
+        .health-page .task-module-empty { background: linear-gradient(135deg, #6ee7b7 0%, #a7f3d0 100%); color: #065f46; }
+        
+        .task-module-empty .task-row { padding: 16px; }
+        .task-module-empty .add-btn { background: rgba(255,255,255,0.25); }
+        
+        /* 列表标题 */
+        .list-header { 
+            display: flex; 
+            align-items: center; 
+            padding: 12px 16px; 
+            background: rgba(0,0,0,0.05); 
+            border-radius: 12px; 
+            margin-bottom: 12px;
+            font-weight: 600; 
+            color: #666; 
+            font-size: 14px;
+        }
+        .list-header .h-num { width: 50px; text-align: center; }
+        .list-header .h-desc { flex: 1; min-width: 140px; padding-right: 16px; }
+        .list-header .h-subdesc { width: 280px; padding-right: 16px; }
+        .list-header .h-date { width: 280px; }
+        .list-header .h-action { width: 60px; text-align: center; }
+        
+        /* 任务列表容器 */
+        .task-list { display: flex; flex-direction: column; gap: 16px; }
+        
+        /* 每日Todo删除线样式 */
+        .daily-page tr.done .desc input,
+        .daily-page tr.done .date span {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+        
+        /* 时间编辑样式 */
+
+        
+        /* 日期导航 */
+        .date-nav { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding: 6px; }
+        .date-nav button { padding: 12px 18px; border: 2px solid transparent; background: rgba(255,255,255,0.9); border-radius: 24px; white-space: nowrap; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.3s; }
+        .date-nav button:hover { border-color: #ff9a9e; color: #d63384; transform: translateY(-2px); }
+        .date-nav button.active { background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); color: #d63384; box-shadow: 0 4px 15px rgba(255,154,158,0.4); }
+        
+        .hidden { display: none !important; }
+        .empty-tip { text-align: center; color: #888; padding: 60px; font-size: 16px; }
+        
+        /* 弹窗样式 */
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+        .modal-content { background: white; padding: 28px; border-radius: 24px; width: 320px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .modal-content h3 { margin-bottom: 24px; color: #333; font-size: 20px; font-weight: 600; }
+        .modal-content button { display: block; width: 100%; padding: 16px; margin-bottom: 12px; border: none; border-radius: 14px; cursor: pointer; font-size: 16px; font-weight: 600; transition: all 0.3s; }
+        .modal-content .life { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+        .modal-content .work { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white; }
+        .modal-content .health { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; }
+        .modal-content .cancel { background: #f5f5f5; color: #666; }
+        .modal-content button:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+        
+        /* 日历弹窗 */
+        .calendar-modal .modal-content { width: 360px; padding: 24px; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .calendar-header button { background: #f5f5f5; border: none; width: 36px; height: 36px; border-radius: 10px; cursor: pointer; font-size: 18px; transition: all 0.2s; }
+        .calendar-header button:hover { background: #e0e0e0; }
+        .calendar-header .year-month-select { display: flex; gap: 8px; align-items: center; }
+        .calendar-header select { padding: 8px 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; cursor: pointer; }
+        .calendar-header select:focus { outline: none; border-color: #4facfe; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+        .calendar-grid .weekday { text-align: center; font-size: 13px; color: #999; padding: 10px 4px; font-weight: 600; }
+        .calendar-grid .day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .calendar-grid .day:hover { background: #f0f0f0; transform: scale(1.1); }
+        .calendar-grid .day.selected { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; box-shadow: 0 4px 12px rgba(79,172,254,0.4); }
+        .calendar-grid .day.today { border: 2px solid #4facfe; color: #4facfe; }
+        .calendar-grid .day.other-month { color: #ccc; }
+        
+        /* 时分选择 */
+        .time-picker { display: flex; gap: 8px; align-items: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e0e0e0; }
+        .time-picker label { font-size: 14px; color: #666; font-weight: 500; }
+        .time-picker select { padding: 10px 14px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 14px; cursor: pointer; }
+        .time-picker select:focus { outline: none; border-color: #4facfe; }
+        .time-picker .confirm-btn { margin-left: auto; padding: 10px 24px; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 导航 -->
+        <div class="nav">
+            <button class="nav-btn life-btn active" data-page="life">生活</button>
+            <button class="nav-btn work-btn" data-page="work">工作</button>
+            <button class="nav-btn health-btn" data-page="health">健康</button>
+            <button class="nav-btn daily-btn" data-page="daily">每日Todo</button>
+        </div>
+
+        <!-- 主页面：生活/工作/健康 -->
+        <div id="main-pages" class="life-page">
+            <div class="card">
+                <div class="input-row">
+                    <input type="text" id="taskInput" placeholder="输入任务描述">
+                    <button onclick="addTask()">添加任务</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="list-header">
+                    <div class="h-num">序号</div>
+                    <div class="h-desc">任务描述</div>
+                    <div class="h-subdesc">子描述</div>
+                    <div class="h-date">时间</div>
+                    <div class="h-action">完成</div>
+                    <div class="h-action">删除</div>
+                </div>
+                <div class="task-list" id="taskList"></div>
+            </div>
+        </div>
+
+        <!-- 每日Todo页面 -->
+        <div id="daily-page" class="hidden daily-page">
+            <div class="card">
+                <div class="input-row">
+                    <input type="text" id="dailyInput" placeholder="输入任务内容">
+                    <button onclick="addDailyTask()">添加任务</button>
+                </div>
+            </div>
+            <div class="date-nav" id="dateNav"></div>
+            <div class="card">
+                <table class="task-table">
+                    <thead>
+                        <tr>
+                            <th class="num">序号</th>
+                            <th class="desc">待办</th>
+                            <th class="desc">子描述</th>
+                            <th class="date">来源</th>
+                            <th class="action">完成</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dailyTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 选择主页面的弹窗 -->
+    <div id="categoryModal" class="modal">
+        <div class="modal-content">
+            <h3>选择主页面</h3>
+            <button class="life" onclick="selectCategory('life')">生活</button>
+            <button class="work" onclick="selectCategory('work')">工作</button>
+            <button class="health" onclick="selectCategory('health')">健康</button>
+            <button class="cancel" onclick="closeModal()">取消</button>
+        </div>
+    </div>
+
+    <!-- 日历选择弹窗 -->
+    <div id="calendarModal" class="modal calendar-modal">
+        <div class="modal-content">
+            <div class="calendar-header">
+                <button onclick="changeMonth(-1)">‹</button>
+                <div class="year-month-select">
+                    <select id="yearSelect" onchange="onYearChange(this.value)"></select>
+                    <span>年</span>
+                    <select id="monthSelect" onchange="onMonthChange(this.value)"></select>
+                    <span>月</span>
+                </div>
+                <button onclick="changeMonth(1)">›</button>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+            <div class="time-picker">
+                <label>时间：</label>
+                <select id="hourSelect"></select>
+                <span>:</span>
+                <select id="minuteSelect"></select>
+                <button class="confirm-btn" onclick="confirmDateTime()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据存储
+        let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+        let currentPage = 'life';
+        let currentDate = formatDate(new Date());
+        let pendingDailyTask = null;
+        let calendarState = { year: new Date().getFullYear(), month: new Date().getMonth(), day: new Date().getDate(), taskId: null, dateIdx: null, mode: 'edit' };
+
+        // 初始化年月和时分选择器
+        function initSelectors() {
+            const yearSel = document.getElementById('yearSelect');
+            const currentYear = new Date().getFullYear();
+            for (let y = currentYear - 5; y <= currentYear + 5; y++) {
+                yearSel.innerHTML += '<option value="' + y + '">' + y + '</option>';
+            }
+            
+            const monthSel = document.getElementById('monthSelect');
+            for (let m = 1; m <= 12; m++) {
+                monthSel.innerHTML += '<option value="' + (m-1) + '">' + m + '</option>';
+            }
+            
+            const hourSel = document.getElementById('hourSelect');
+            for (let h = 0; h < 24; h++) {
+                hourSel.innerHTML += '<option value="' + h + '">' + String(h).padStart(2,'0') + '</option>';
+            }
+            
+            const minuteSel = document.getElementById('minuteSelect');
+            minuteSel.innerHTML += '<option value="">--</option>';
+            for (let m = 0; m < 60; m += 5) {
+                minuteSel.innerHTML += '<option value="' + m + '">' + String(m).padStart(2,'0') + '</option>';
+            }
+        }
+
+        // 格式化日期为 YYYY-MM-DD
+        function formatDate(d) {
+            if (typeof d === 'string') return d;
+            return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+        }
+
+        // 显示日期时间（中文格式，时分有就显示没有显示横杠）
+        function displayDateTime(dateTimeStr) {
+            if (!dateTimeStr) return '';
+            const parts = dateTimeStr.split(' ');
+            const datePart = parts[0];
+            const timePart = parts[1] || '';
+            const d = new Date(datePart);
+            let result = d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日';
+            if (timePart && timePart !== '--:--') {
+                result += ' ' + timePart;
+            } else {
+                result += ' —';
+            }
+            return result;
+        }
+
+        // 保存数据
+        function save() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+
+        // 获取任务的最早日期
+        function getEarliestDate(task) {
+            if (!task.dates || task.dates.length === 0) return null;
+            return task.dates.slice().sort()[0].split(' ')[0];
+        }
+        
+        // 获取任务的最早日期时间（用于排序）
+        function getEarliestDateTime(task) {
+            if (!task.dates || task.dates.length === 0) return null;
+            return task.dates.slice().sort()[0];
+        }
+
+        // 添加任务（主页面）
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const task = {
+                id: Date.now(),
+                text: text,
+                category: currentPage,
+                dates: [],
+                dateStatus: {},
+                completed: false,
+                createdAt: Date.now(),
+                updatedAt: Date.now()
+            };
+            tasks.push(task);
+            save();
+            input.value = '';
+            render();
+        }
+
+        // 添加日期时间到任务
+        function addDateTimeToTask(taskId) {
+            const now = new Date();
+            calendarState = { 
+                year: now.getFullYear(), 
+                month: now.getMonth(), 
+                day: now.getDate(),
+                taskId: taskId, 
+                dateIdx: null, 
+                mode: 'add' 
+            };
+            openCalendar();
+        }
+        
+        // 更新子描述
+        function updateSubDesc(taskId, dateIdx, value) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            if (!task.subDescs) task.subDescs = [];
+            task.subDescs[dateIdx] = value.trim();
+            task.updatedAt = Date.now();
+            save();
+        }
+        
+        // 更新任务描述
+        function updateTaskText(taskId, value) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            task.text = value.trim();
+            task.updatedAt = Date.now();
+            save();
+        }
+        
+        // 更新每日Todo的子描述
+        function updateDailySubDesc(taskId, dateTimeStr, value) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            const dateIdx = task.dates.indexOf(dateTimeStr);
+            if (dateIdx === -1) return;
+            if (!task.subDescs) task.subDescs = [];
+            task.subDescs[dateIdx] = value.trim();
+            task.updatedAt = Date.now();
+            save();
+        }
+
+        // 编辑任务日期时间
+        function editTaskDateTime(taskId, dateIdx) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task || !task.dates[dateIdx]) return;
+            
+            const dateTimeStr = task.dates[dateIdx];
+            const parts = dateTimeStr.split(' ');
+            const datePart = parts[0];
+            const timePart = parts[1] || '';
+            const d = new Date(datePart);
+            
+            calendarState = { 
+                year: d.getFullYear(), 
+                month: d.getMonth(), 
+                day: d.getDate(),
+                taskId: taskId, 
+                dateIdx: dateIdx, 
+                mode: 'edit' 
+            };
+            
+            // 设置时分
+            if (timePart) {
+                const [h, m] = timePart.split(':');
+                document.getElementById('hourSelect').value = parseInt(h);
+                document.getElementById('minuteSelect').value = parseInt(m);
+            } else {
+                document.getElementById('hourSelect').value = 0;
+                document.getElementById('minuteSelect').value = '';
+            }
+            
+            openCalendar();
+        }
+
+        // 打开日历
+        function openCalendar() {
+            document.getElementById('yearSelect').value = calendarState.year;
+            document.getElementById('monthSelect').value = calendarState.month;
+            renderCalendar();
+            document.getElementById('calendarModal').style.display = 'flex';
+        }
+
+        // 年份改变
+        function onYearChange(year) {
+            calendarState.year = parseInt(year);
+            renderCalendar();
+        }
+
+        // 月份改变
+        function onMonthChange(month) {
+            calendarState.month = parseInt(month);
+            renderCalendar();
+        }
+
+        // 渲染日历
+        function renderCalendar() {
+            const year = calendarState.year;
+            const month = calendarState.month;
+            const day = calendarState.day;
+            
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const daysInPrevMonth = new Date(year, month, 0).getDate();
+            
+            const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+            let html = weekdays.map(w => '<div class="weekday">' + w + '</div>').join('');
+            
+            for (let i = firstDay - 1; i >= 0; i--) {
+                html += '<div class="day other-month">' + (daysInPrevMonth - i) + '</div>';
+            }
+            
+            const today = new Date();
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = year + '-' + String(month+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+                const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+                let classes = 'day';
+                if (isToday) classes += ' today';
+                if (d === day) classes += ' selected';
+                html += '<div class="' + classes + '" onclick="selectDay(' + d + ')">' + d + '</div>';
+            }
+            
+            const remaining = (7 - ((firstDay + daysInMonth) % 7)) % 7;
+            for (let d = 1; d <= remaining; d++) {
+                html += '<div class="day other-month">' + d + '</div>';
+            }
+            
+            document.getElementById('calendarGrid').innerHTML = html;
+        }
+
+        // 选择日期
+        function selectDay(day) {
+            calendarState.day = day;
+            renderCalendar();
+        }
+
+        // 切换月份
+        function changeMonth(delta) {
+            calendarState.month += delta;
+            if (calendarState.month > 11) {
+                calendarState.month = 0;
+                calendarState.year++;
+            } else if (calendarState.month < 0) {
+                calendarState.month = 11;
+                calendarState.year--;
+            }
+            document.getElementById('yearSelect').value = calendarState.year;
+            document.getElementById('monthSelect').value = calendarState.month;
+            renderCalendar();
+        }
+
+        // 确认日期时间
+        function confirmDateTime() {
+            const task = tasks.find(t => t.id === calendarState.taskId);
+            if (!task) return;
+            
+            const year = calendarState.year;
+            const month = calendarState.month;
+            const day = calendarState.day;
+            const dateStr = year + '-' + String(month+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+            
+            const hour = document.getElementById('hourSelect').value;
+            const minute = document.getElementById('minuteSelect').value;
+            let dateTimeStr = dateStr;
+            if (minute !== '') {
+                dateTimeStr += ' ' + String(hour).padStart(2,'0') + ':' + String(minute).padStart(2,'0');
+            } else if (hour !== '0') {
+                dateTimeStr += ' ' + String(hour).padStart(2,'0') + ':00';
+            }
+            
+            if (calendarState.mode === 'add') {
+                if (task.dates.includes(dateTimeStr)) {
+                    alert('该时间已存在');
+                    return;
+                }
+                // 找到正确的插入位置（保持时间有序）
+                let insertIdx = task.dates.findIndex(d => d.localeCompare(dateTimeStr) > 0);
+                if (insertIdx === -1) insertIdx = task.dates.length;
+                // 在对应位置插入时间和子描述，保持绑定
+                task.dates.splice(insertIdx, 0, dateTimeStr);
+                task.dateStatus[dateTimeStr] = false;
+                if (!task.subDescs) task.subDescs = [];
+                task.subDescs.splice(insertIdx, 0, '');
+            } else {
+                const oldDateTime = task.dates[calendarState.dateIdx];
+                if (dateTimeStr !== oldDateTime && task.dates.includes(dateTimeStr)) {
+                    alert('该时间已存在');
+                    return;
+                }
+                task.dates[calendarState.dateIdx] = dateTimeStr;
+                task.dateStatus[dateTimeStr] = task.dateStatus[oldDateTime] || false;
+                delete task.dateStatus[oldDateTime];
+            }
+            
+            task.updatedAt = Date.now();
+            save();
+            document.getElementById('calendarModal').style.display = 'none';
+            render();
+        }
+
+        // 添加任务（每日Todo页面）
+        function addDailyTask() {
+            const input = document.getElementById('dailyInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            pendingDailyTask = text;
+            document.getElementById('categoryModal').style.display = 'flex';
+            input.value = '';
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            document.getElementById('categoryModal').style.display = 'none';
+            pendingDailyTask = null;
+        }
+
+        // 选择主页面
+        function selectCategory(cat) {
+            if (!pendingDailyTask) return;
+
+            const task = {
+                id: Date.now(),
+                text: pendingDailyTask,
+                category: cat,
+                dates: [currentDate + ' 09:00'],
+                dateStatus: { [currentDate + ' 09:00']: false },
+                completed: false,
+                createdAt: Date.now(),
+                updatedAt: Date.now()
+            };
+
+            tasks.push(task);
+            save();
+            pendingDailyTask = null;
+            document.getElementById('categoryModal').style.display = 'none';
+            render();
+        }
+
+        // 切换日期完成状态
+        function toggleDateStatus(taskId, dateIdx) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task || dateIdx === null) return;
+
+            const dateTimeStr = task.dates[dateIdx];
+            task.dateStatus[dateTimeStr] = !task.dateStatus[dateTimeStr];
+            task.updatedAt = Date.now();
+            task.completed = task.dates.length > 0 && task.dates.every(d => task.dateStatus[d]);
+            save();
+            render();
+        }
+
+        // 切换整个任务完成状态
+        function toggleTaskComplete(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            task.completed = !task.completed;
+            task.dates.forEach(d => task.dateStatus[d] = task.completed);
+            task.updatedAt = Date.now();
+            save();
+            render();
+        }
+
+        // 删除任务
+        function deleteTask(taskId) {
+            if (!confirm('确定删除此任务？')) return;
+            tasks = tasks.filter(t => t.id !== taskId);
+            save();
+            render();
+        }
+
+        // 删除任务的某个日期
+        function deleteTaskDate(taskId, dateIdx) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task || !task.dates[dateIdx]) return;
+            
+            const dateTimeStr = task.dates[dateIdx];
+            task.dates.splice(dateIdx, 1);
+            delete task.dateStatus[dateTimeStr];
+            // 同步删除子描述
+            if (task.subDescs) task.subDescs.splice(dateIdx, 1);
+            task.updatedAt = Date.now();
+            
+            if (task.dates.length === 0) {
+                task.completed = false;
+            } else {
+                task.completed = task.dates.every(d => task.dateStatus[d]);
+            }
+            save();
+            render();
+        }
+
+        // 渲染主页面
+        function renderMainPage() {
+            const list = document.getElementById('taskList');
+            let pageTasks = tasks.filter(t => t.category === currentPage);
+            
+            // 同一任务多时间应该已经是有序的（添加时保持有序），这里只做校验
+            // 如果检测到乱序，进行修正（保持子描述绑定）
+            pageTasks.forEach(task => {
+                if (task.dates.length > 1) {
+                    const isSorted = task.dates.every((d, i) => i === 0 || task.dates[i-1].localeCompare(d) <= 0);
+                    if (!isSorted) {
+                        // 创建索引数组并排序
+                        const indices = task.dates.map((_, i) => i);
+                        indices.sort((a, b) => task.dates[a].localeCompare(task.dates[b]));
+                        // 按排序后的索引重新排列所有数组
+                        task.dates = indices.map(i => task.dates[i]);
+                        if (task.subDescs) {
+                            task.subDescs = indices.map(i => task.subDescs[i] || '');
+                        }
+                        // 重建 dateStatus 对象
+                        const newDateStatus = {};
+                        task.dates.forEach(date => {
+                            newDateStatus[date] = task.dateStatus[date] || false;
+                        });
+                        task.dateStatus = newDateStatus;
+                    }
+                }
+            });
+            
+            // 任务排序：有日期的按最早日期时间排，没日期的按编辑修改时间从早到晚排
+            pageTasks.sort((a, b) => {
+                const dateA = getEarliestDateTime(a);
+                const dateB = getEarliestDateTime(b);
+                if (dateA && dateB) return dateA.localeCompare(dateB);
+                if (dateA) return -1;
+                if (dateB) return 1;
+                // 无时间按编辑修改时间从早到晚排
+                return (a.updatedAt || a.createdAt) - (b.updatedAt || b.createdAt);
+            });
+
+            if (pageTasks.length === 0) {
+                list.innerHTML = '<div class="empty-tip">暂无任务，点击上方添加</div>';
+                return;
+            }
+
+            let html = '';
+            let rowNum = 1;
+            
+            pageTasks.forEach(task => {
+                const allDone = task.dates.length > 0 && task.dates.every(d => task.dateStatus[d]);
+                const descClass = allDone ? 'row-desc all-done' : 'row-desc';
+                
+                if (task.dates.length === 0) {
+                    // 无时间任务 - 对齐布局（子描述、时间、勾选、加号、删除都与有时间时一致）
+                    html += '<div class="task-module">' +
+                        '<div class="task-row desc-row">' +
+                            '<div class="row-num">' + (rowNum++) + '</div>' +
+                            '<div class="' + descClass + '"><input type="text" value="' + escapeHtml(task.text) + '" onchange="updateTaskText(' + task.id + ', this.value)" style="background:transparent;border:none;color:inherit;font:inherit;width:100%;outline:none;"></div>' +
+                            '<div class="row-subdesc"></div>' +
+                            '<div class="row-date"></div>' +
+                            '<div class="row-action"></div>' +
+                            '<div class="row-action"><span class="delete-btn" onclick="deleteTask(' + task.id + ')">删除</span></div>' +
+                        '</div>' +
+                        '<div class="task-row">' +
+                            '<div class="row-num"></div>' +
+                            '<div class="row-desc"></div>' +
+                            '<div class="row-subdesc"><input type="text" placeholder="子描述" onchange="updateSubDesc(' + task.id + ', 0, this.value)"></div>' +
+                            '<div class="row-date">' +
+                                '<div class="time-edit-row">' +
+                                    '<span style="display:inline-block;width:200px;"></span>' +
+                                    '<button class="add-btn" onclick="addDateTimeToTask(' + task.id + ')" title="添加时间">+</button>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="row-action"><input type="checkbox" ' + (task.completed ? 'checked' : '') + ' onchange="toggleTaskComplete(' + task.id + ')"></div>' +
+                            '<div class="row-action"></div>' +
+                        '</div>' +
+                    '</div>';
+                } else {
+                    // 多时间任务 - 一个模块
+                    const allDone = task.dates.every(d => task.dateStatus[d]);
+                    html += '<div class="task-module ' + (allDone ? 'all-done' : '') + '">';
+                    
+                    // 描述行（第一行）
+                    html += '<div class="task-row desc-row">' +
+                        '<div class="row-num">' + (rowNum++) + '</div>' +
+                        '<div class="row-desc"><input type="text" value="' + escapeHtml(task.text) + '" onchange="updateTaskText(' + task.id + ', this.value)" style="background:transparent;border:none;color:inherit;font:inherit;width:100%;outline:none;"></div>' +
+                        '<div class="row-subdesc"></div>' +
+                        '<div class="row-date"></div>' +
+                        '<div class="row-action"></div>' +
+                        '<div class="row-action"><span class="delete-btn" onclick="deleteTask(' + task.id + ')">删除</span></div>' +
+                    '</div>';
+                    
+                    // 时间行
+                    task.dates.forEach((dateTimeStr, idx) => {
+                        const isDone = task.dateStatus[dateTimeStr];
+                        const subDesc = task.subDescs && task.subDescs[idx] ? escapeHtml(task.subDescs[idx]) : '';
+                        html += '<div class="task-row ' + (isDone ? 'done' : '') + '">' +
+                            '<div class="row-num"></div>' +
+                            '<div class="row-desc"></div>' +
+                            '<div class="row-subdesc"><input type="text" placeholder="子描述" value="' + subDesc + '" onchange="updateSubDesc(' + task.id + ', ' + idx + ', this.value)"></div>' +
+                            '<div class="row-date">' +
+                                '<div class="time-edit-row">' +
+                                    '<span class="time-display" onclick="editTaskDateTime(' + task.id + ', ' + idx + ')">' +
+                                        displayDateTime(dateTimeStr) +
+                                        '<span class="edit-icon">✎</span>' +
+                                    '</span>' +
+                                    '<button class="remove-btn" onclick="deleteTaskDate(' + task.id + ', ' + idx + ')" title="删除此时间">−</button>' +
+                                    (idx === task.dates.length - 1 ? '<button class="add-btn" onclick="addDateTimeToTask(' + task.id + ')" title="添加时间">+</button>' : '') +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="row-action"><input type="checkbox" ' + (isDone ? 'checked' : '') + ' onchange="toggleDateStatus(' + task.id + ', ' + idx + ')"></div>' +
+                            '<div class="row-action"></div>' +
+                        '</div>';
+                    });
+                    
+                    html += '</div>';
+                }
+            });
+            
+            list.innerHTML = html;
+        }
+
+        // 渲染每日Todo页面
+        function renderDailyPage() {
+            const nav = document.getElementById('dateNav');
+            const dates = [];
+            const today = new Date();
+            for (let i = -3; i <= 15; i++) {
+                const d = new Date(today);
+                d.setDate(d.getDate() + i);
+                dates.push(formatDate(d));
+            }
+            nav.innerHTML = dates.map(d => {
+                const isToday = d === formatDate(today);
+                const label = isToday ? '今天' : (new Date(d).getMonth()+1) + '/' + new Date(d).getDate();
+                return '<button class="' + (d === currentDate ? 'active' : '') + '" onclick="selectDate(\'' + d + '\')">' + label + '</button>';
+            }).join('');
+
+            const tbody = document.getElementById('dailyTableBody');
+            const dayTasks = tasks.filter(t => {
+                return t.dates.some(dt => dt.startsWith(currentDate));
+            });
+            
+            // 每日Todo排序：按时间早晚混排（不区分来源），有时间的排前面按时间排，无时间的按首字母排
+            dayTasks.sort((a, b) => {
+                const aDateTime = a.dates.find(dt => dt.startsWith(currentDate));
+                const bDateTime = b.dates.find(dt => dt.startsWith(currentDate));
+                const aTime = aDateTime && aDateTime.includes(' ') ? aDateTime.split(' ')[1] : null;
+                const bTime = bDateTime && bDateTime.includes(' ') ? bDateTime.split(' ')[1] : null;
+                // 有时间的排前面，按时间早晚排序
+                if (aTime && bTime) return aTime.localeCompare(bTime);
+                if (aTime) return -1;
+                if (bTime) return 1;
+                // 都无时间按首字母排序（混排，不区分来源）
+                return a.text.localeCompare(b.text, 'zh-CN');
+            });
+
+            if (dayTasks.length === 0) {
+                const d = new Date(currentDate);
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-tip">' + d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日 暂无任务</td></tr>';
+                return;
+            }
+
+            let html = '';
+            let rowNum = 1;
+            const catNames = {life: '生活', work: '工作', health: '健康'};
+            const catGradients = {life: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', work: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)', health: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)'};
+            
+            // 展开所有任务的时间点，同一任务多个时间点分别显示
+            let taskTimeRows = [];
+            dayTasks.forEach(task => {
+                task.dates.forEach((dateTimeStr, idx) => {
+                    if (dateTimeStr.startsWith(currentDate)) {
+                        taskTimeRows.push({
+                            task: task,
+                            dateTimeStr: dateTimeStr,
+                            dateIdx: idx
+                        });
+                    }
+                });
+            });
+            
+            // 排序：按时间早晚排序
+            taskTimeRows.sort((a, b) => {
+                const aTime = a.dateTimeStr.includes(' ') ? a.dateTimeStr.split(' ')[1] : null;
+                const bTime = b.dateTimeStr.includes(' ') ? b.dateTimeStr.split(' ')[1] : null;
+                if (aTime && bTime) return aTime.localeCompare(bTime);
+                if (aTime) return -1;
+                if (bTime) return 1;
+                return a.task.text.localeCompare(b.task.text, 'zh-CN');
+            });
+            
+            taskTimeRows.forEach(({task, dateTimeStr, dateIdx}) => {
+                const isDone = task.dateStatus[dateTimeStr];
+                // 提取时间显示
+                let timeDisplay = '—';
+                if (dateTimeStr && dateTimeStr.includes(' ')) {
+                    const timePart = dateTimeStr.split(' ')[1];
+                    if (timePart && timePart !== '--:--') {
+                        timeDisplay = timePart;
+                    }
+                }
+                // 获取该日期对应的子描述
+                const subDesc = (task.subDescs && task.subDescs[dateIdx]) ? escapeHtml(task.subDescs[dateIdx]) : '';
+                html += '<tr class="' + (isDone ? 'done' : '') + '" style="background: ' + catGradients[task.category] + ' !important;">' +
+                    '<td class="num">' + (rowNum++) + '</td>' +
+                    '<td class="desc"><input type="text" value="' + escapeHtml(task.text) + '" onchange="updateTaskText(' + task.id + ', this.value)" style="background:transparent;border:none;color:inherit;font:inherit;width:100%;outline:none;text-shadow:0 1px 2px rgba(0,0,0,0.1);"></td>' +
+                    '<td class="desc"><input type="text" value="' + subDesc + '" onchange="updateDailySubDesc(' + task.id + ', \'' + dateTimeStr + '\', this.value)" style="background:transparent;border:none;color:inherit;font:inherit;width:100%;outline:none;text-shadow:0 1px 2px rgba(0,0,0,0.1);"></td>' +
+                    '<td class="date"><span style="color:white;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,0.2);cursor:pointer;" onclick="editDailyTaskTime(' + task.id + ', \'' + dateTimeStr + '\')">' + timeDisplay + '</span></td>' +
+                    '<td class="action"><input type="checkbox" ' + (isDone ? 'checked' : '') + ' onchange="toggleDailyTaskByDateTime(' + task.id + ', \'' + dateTimeStr + '\')"></td>' +
+                '</tr>';
+            });
+            
+            tbody.innerHTML = html;
+        }
+
+        // 切换每日任务完成状态（通过具体日期时间）
+        function toggleDailyTaskByDateTime(taskId, dateTimeStr) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task || !dateTimeStr) return;
+            
+            task.dateStatus[dateTimeStr] = !task.dateStatus[dateTimeStr];
+            task.completed = task.dates.every(d => task.dateStatus[d]);
+            task.updatedAt = Date.now();
+            save();
+            render();
+        }
+
+        // 选择日期
+        function selectDate(date) {
+            currentDate = date;
+            render();
+        }
+
+        // HTML转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 编辑每日Todo任务时间
+        function editDailyTaskTime(taskId, oldDateTime) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            const dateIdx = task.dates.indexOf(oldDateTime);
+            if (dateIdx === -1) return;
+            
+            // 解析旧时间
+            const [datePart, timePart] = oldDateTime.split(' ');
+            const [y, m, d] = datePart.split('-').map(Number);
+            let hour = '0', minute = '0';
+            if (timePart && timePart !== '--:--') {
+                [hour, minute] = timePart.split(':').map(Number);
+            }
+            
+            calendarState = {
+                year: y,
+                month: m - 1,
+                day: d,
+                hour: String(hour),
+                minute: String(minute),
+                taskId: taskId,
+                dateIdx: dateIdx,
+                mode: 'edit'
+            };
+            
+            initSelectors();
+            renderCalendar();
+            document.getElementById('calendarModal').style.display = 'flex';
+        }
+
+        // 更新页面主题
+        function updatePageTheme() {
+            const mainPages = document.getElementById('main-pages');
+            mainPages.className = currentPage === 'daily' ? 'hidden' : (currentPage + '-page');
+            document.getElementById('daily-page').className = currentPage === 'daily' ? 'daily-page' : 'hidden daily-page';
+        }
+
+        // 渲染
+        function render() {
+            updatePageTheme();
+            if (currentPage === 'daily') {
+                renderDailyPage();
+            } else {
+                renderMainPage();
+            }
+        }
+
+        // 页面切换
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentPage = btn.dataset.page;
+                render();
+            };
+        });
+
+        // 点击弹窗外部关闭
+        document.getElementById('calendarModal').onclick = function(e) {
+            if (e.target === this) this.style.display = 'none';
+        };
+        document.getElementById('categoryModal').onclick = function(e) {
+            if (e.target === this) this.style.display = 'none';
+        };
+
+        // 初始化
+        initSelectors();
+        render();
+    </script>
+</body>
+</html>
